@@ -13,6 +13,7 @@ class Tablesaw extends HTMLElement {
 			type: "type",
 			ratio: "ratio",
 			label: "data-tablesaw-label",
+			clone: "data-tablesaw-clone",
 			zeropad: "zero-padding",
 			forceTextAlign: "text-align"
 		};
@@ -38,9 +39,12 @@ table-saw.${this._id} {
 	display: block;
 	${type === "container" ? "container-type: inline-size;" : ""}
 }
+table-saw.${this._id} :where([${this.attrs.clone}]) {
+	display: none;
+}
 
 @${type} ${breakpoint} {
-	table-saw.${this._id} thead :is(th, td) {
+	table-saw.${this._id} thead tr {
 		position: absolute;
 		height: 1px;
 		width: 1px;
@@ -131,31 +135,79 @@ table-saw.${this._id} {
 			return;
 		}
 
-		let cells = this.querySelectorAll("tbody :is(td, th)");
-		for(let cell of cells) {
-			if(!labels[cell.cellIndex]) {
-				continue;
-			}
+		this.labelBodyCells(labels);
+	}
 
-			cell.setAttribute(this.attrs.label, labels[cell.cellIndex]);
+	// Walks the visual column grid, since `cellIndex` ignores cells spanning down from previous rows.
+	labelBodyCells(labels) {
+		for(let clone of this.querySelectorAll(`[${this.attrs.clone}]`)) {
+			clone.remove();
+		}
 
-			let nodeCount = 0;
-			for(let n of cell.childNodes) {
-				// text or element node
-				if(n.nodeType === 3 || n.nodeType === 1) {
-					nodeCount++;
+		for(let tbody of this.querySelectorAll("tbody")) {
+			let rows = tbody.rows;
+			let spans = [];
+			for(let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+				let row = rows[rowIndex];
+				let spanned = spans[rowIndex] || [];
+				let columnIndex = 0;
+
+				// Copies of cells spanning down from previous rows, only shown when stacked.
+				let insertClones = (before) => {
+					while(spanned[columnIndex]) {
+						let source = spanned[columnIndex];
+						if(spanned[columnIndex - 1] !== source) {
+							let clone = source.cloneNode(true);
+							clone.removeAttribute("rowspan");
+							clone.setAttribute(this.attrs.clone, "");
+							row.insertBefore(clone, before);
+						}
+						columnIndex++;
+					}
+				};
+
+				for(let cell of Array.from(row.cells)) {
+					insertClones(cell);
+
+					if(labels[columnIndex]) {
+						this.labelCell(cell, labels[columnIndex]);
+					}
+
+					// rowspan="0" spans to the end of the row group
+					let rowSpan = cell.rowSpan || rows.length - rowIndex;
+					for(let r = rowIndex + 1; r < Math.min(rowIndex + rowSpan, rows.length); r++) {
+						spans[r] ??= [];
+						for(let c = columnIndex; c < columnIndex + cell.colSpan; c++) {
+							spans[r][c] = cell;
+						}
+					}
+					columnIndex += cell.colSpan;
 				}
-			}
 
-			// wrap if this cell has child nodes for correct grid alignment
-			if(nodeCount > 1) {
-				let wrapper = document.createElement("div");
-				wrapper.classList.add(this.classes.wrap);
-				while(cell.firstChild) {
-					wrapper.appendChild(cell.firstChild);
-				}
-				cell.appendChild(wrapper);
+				insertClones(null);
 			}
+		}
+	}
+
+	labelCell(cell, label) {
+		cell.setAttribute(this.attrs.label, label);
+
+		let nodeCount = 0;
+		for(let n of cell.childNodes) {
+			// text or element node
+			if(n.nodeType === 3 || n.nodeType === 1) {
+				nodeCount++;
+			}
+		}
+
+		// wrap if this cell has child nodes for correct grid alignment
+		if(nodeCount > 1) {
+			let wrapper = document.createElement("div");
+			wrapper.classList.add(this.classes.wrap);
+			while(cell.firstChild) {
+				wrapper.appendChild(cell.firstChild);
+			}
+			cell.appendChild(wrapper);
 		}
 	}
 

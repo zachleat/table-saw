@@ -7,7 +7,7 @@
 		<title>table-saw Web Component Demo</title>
 		<style>
 		/* Demo styles */
-		td {
+		:is(th, td) {
 			padding: .3em;
 		}
 		.demo-numeric {
@@ -16,6 +16,13 @@
 		resize-asaurus {
 			outline: 2px solid #ddd;
 			background-color: #f2f2f2;
+		}
+		table {
+			border-collapse: collapse;
+			border: 1px solid #ddd;
+		}
+		:is(thead, tbody) tr {
+			border-block-end: 1px solid #ddd;
 		}
 		</style>
 
@@ -346,6 +353,52 @@
 							<td>Clients with clear pain points and business goals.</td>
 							<td>Repeat and ongoing client projects.</td>
 							<td>Client roster with widely varying needs and budgets.</td>
+						</tr>
+					</tbody>
+				</table>
+			</table-saw>
+
+			<h2>Using rowspan</h2>
+			<table-saw breakpoint="(max-width: 30em)">
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">Type</th>
+							<th scope="col">Name</th>
+							<th scope="col">Color</th>
+							<th scope="col">Season</th>
+							<th scope="col">Origin</th>
+							<th scope="col">Calories (per 100g)</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td rowspan="2">Fruits</td>
+							<td>Apple</td>
+							<td>Red</td>
+							<td>Autumn</td>
+							<td>Central Asia</td>
+							<td>52</td>
+						</tr>
+						<tr>
+							<td>Banana</td>
+							<td>Yellow</td>
+							<td>Year-round</td>
+							<td>Southeast Asia</td>
+							<td>89</td>
+						</tr>
+						<tr>
+							<td rowspan="2">Vegetables</td>
+							<td>Carrot</td>
+							<td rowspan="2">Orange</td>
+							<td rowspan="2">Autumn</td>
+							<td>Persia</td>
+							<td>41</td>
+						</tr>
+						<tr>
+							<td>Pumpkin</td>
+							<td>North America</td>
+							<td>26</td>
 						</tr>
 					</tbody>
 				</table>
